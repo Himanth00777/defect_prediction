@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Train Model - Defect Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+        }
+        .nav-menu {
+            background: white;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .nav-link {
+            padding: 0.75rem 1.5rem;
+            background: #16a34a;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+        .nav-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .nav-link.active {
+            background: #667eea;
+            box-shadow: 0 0 10px #667eea;
+        }
+        .nav-link.logout {
+            background: #dc2626;
+        }
+        .nav-link.logout:hover {
+            background: #b91c1c;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 5px;
+        }
+        .info-box h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .info-box p {
+            color: #666;
+            line-height: 1.6;
+        }
+        .train-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto;
+            transition: transform 0.3s;
+        }
+        .train-btn:hover {
+            transform: scale(1.05);
+        }
+        .results {
+            margin-top: 30px;
+        }
+        .metric-card {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 4px solid #28a745;
+        }
+        .metric-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .accuracy {
+            font-size: 3em;
+            color: #28a745;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .confusion-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .matrix-cell {
+            background: #e9ecef;
+            padding: 20px;
+            text-align: center;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .report {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+        .back-btn {
+            background: #6c757d;
+            color: white;
+            padding: 10px 30px;
+            text-decoration: none;
+            border-radius: 50px;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        .back-btn:hover {
+            background: #5a6268;
+        }
+        .messages {
+            margin-bottom: 20px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-menu">
+        <a href="{% url 'predict' %}" class="nav-link">🔍 Prediction</a>
+        <a href="{% url 'train_model' %}" class="nav-link active">🤖 Training</a>
+        <a href="{% url 'logout' %}" class="nav-link logout">🚪 Logout</a>
+    </div>
+    <div class="container" style="margin-top: 20px;">
+        <h1>🤖 Train ML Model</h1>
+        
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div class="info-box">
+            <h3>About Model Training</h3>
+            <p>This will train a Random Forest classifier on the JM1 dataset to predict software defects. The model uses 21 code metrics including lines of code, cyclomatic complexity, and Halstead metrics.</p>
+            <p><strong>Dataset:</strong> jm1_csv.csv</p>
+            <p><strong>Algorithm:</strong> Random Forest (100 trees)</p>
+            <p><strong>Train/Test Split:</strong> 80/20</p>
+        </div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            <button type="submit" class="train-btn"> Start Training</button>
+        </form>
+        
+        {% if results %}
+        <div class="results">
+            <h2 style="text-align: center; color: #667eea; margin-bottom: 20px;">Training Results</h2>
+            
+            <div class="accuracy">
+                {{ results.accuracy }}%
+            </div>
+            
+            <div class="metric-card">
+                <h3> Dataset Information</h3>
+                <p><strong>Training Samples:</strong> {{ results.train_size }}</p>
+                <p><strong>Testing Samples:</strong> {{ results.test_size }}</p>
+                <p><strong>Features:</strong> {{ results.features|length }}</p>
+            </div>
+            
+            <div class="metric-card">
+                <h3> Confusion Matrix</h3>
+                <div class="confusion-matrix">
+                    <div class="matrix-cell">
+                        <div>True Negative</div>
+                        <div style="font-size: 2em; color: #28a745;">{{ results.confusion_matrix.0.0 }}</div>
+                    </div>
+                    <div class="matrix-cell">
+                        <div>False Positive</div>
+                        <div style="font-size: 2em; color: #dc3545;">{{ results.confusion_matrix.0.1 }}</div>
+                    </div>
+                    <div class="matrix-cell">
+                        <div>False Negative</div>
+                        <div style="font-size: 2em; color: #dc3545;">{{ results.confusion_matrix.1.0 }}</div>
+                    </div>
+                    <div class="matrix-cell">
+                        <div>True Positive</div>
+                        <div style="font-size: 2em; color: #28a745;">{{ results.confusion_matrix.1.1 }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3> Classification Report</h3>
+                <div class="report">{{ results.classification_report }}</div>
+            </div>
+            
+            <div class="metric-card" style="border-left-color: #667eea;">
+                <h3> Model Saved</h3>
+                <p>The trained model and scaler have been saved successfully and are ready for predictions!</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div style="text-align: center;">
+            <a href="{% url 'admin_home' %}" class="back-btn">← Back to Admin Home</a>
+        </div>
+    </div>
+</body>
+</html>
